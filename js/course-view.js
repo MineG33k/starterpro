@@ -79,9 +79,10 @@ async function renderCourseView(id){
           ${course.departHeure?fmtT(course.departHeure):'— : — : —'}
         </div>
         <input type="hidden" id="cf-h" value="${course.departHeure?new Date(course.departHeure).toLocaleTimeString('fr-FR',{hour:'2-digit',minute:'2-digit',second:'2-digit'}):''}">
-        ${!course.locked?`<button class="btn btn-primary" style="width:auto;padding:0 20px;font-size:32px;flex-shrink:0" id="btn-take-time" onclick="takeTime()">🚀</button>`:''}
+        ${!course.locked?`<button class="btn btn-primary" style="width:auto;padding:0 20px;font-size:32px;flex-shrink:0" id="btn-take-time" onclick="takeTime('${id}')">🚀</button>`:''}
       </div>
-      ${!course.departHeure&&!course.locked?`<div id="time-hint" style="font-size:13px;color:var(--text-lt);margin-top:8px;text-align:center">Appuyez sur 🚀 pour enregistrer l'heure actuelle</div>`:''}
+      ${!course.locked?`<div id="time-hint" style="font-size:13px;color:var(--text-lt);margin-top:8px;text-align:center;${course.departHeure?'display:none':''}">Appuyez sur 🚀 pour enregistrer l'heure actuelle</div>
+      <button id="btn-clear-time" class="btn btn-secondary btn-sm" style="margin-top:8px;${course.departHeure?'':'display:none'}" onclick="clearTime('${id}')">Effacer l'heure</button>`:''}
     </div>
 
     ${course.locked?`<div style='background:var(--green-lt);border:1.5px solid var(--green);border-radius:var(--radius);padding:16px;text-align:center;font-weight:800;color:var(--green);font-size:16px'>✅ Fiche verrouillée</div>`: `<button class='btn btn-success' id='save-btn' onclick='saveView("${id}")'>✓ Enregistrer</button>`}
@@ -196,25 +197,35 @@ function setC2(i,c){window._di[i].carton=c;refDI()}
 function togDIC(i,n){const c=window._di[i];const j=c.couloirs.indexOf(n);if(j>=0)c.couloirs.splice(j,1);else c.couloirs.push(n);refDI()}
 function refDI(){const el=document.getElementById('di-list');if(el)el.innerHTML=renderDI()}
 
-function takeTime(){
-  const btn=document.getElementById('btn-take-time');
-  if(!btn) return;
-  const n=new Date();
-  const hms=[n.getHours(),n.getMinutes(),n.getSeconds()].map(v=>String(v).padStart(2,'0')).join(':');
-  // Store in hidden input
-  const inp=document.getElementById('cf-h');
-  if(inp) inp.value=hms;
-  // Update display
+/* ---- Heure de départ : enregistrée dès l'appui, sans verrouiller la fiche ---- */
+async function takeTime(id){
+  const now=new Date();                       // heure prise à l'appui, avant toute question
+  const course=await dbGet('courses',id);
+  if(course.departHeure&&!confirm(`Remplacer l'heure de départ ${fmtT(course.departHeure)} par ${fmtT(now.toISOString())} ?`))return;
+  course.departHeure=now.toISOString();
+  showDepartTime(course.departHeure);
+  try{await dbPut('courses',course)}
+  catch(e){console.error(e);alert('L’heure n’a pas pu être sauvegardée. Appuyez sur « Enregistrer ».')}
+}
+async function clearTime(id){
+  if(!confirm('Effacer l’heure de départ enregistrée ?'))return;
+  const course=await dbGet('courses',id);
+  course.departHeure=null;
+  await dbPut('courses',course);
+  showDepartTime(null);
+}
+// Met à jour le bloc sans redessiner la fiche (les champs déjà saisis sont conservés)
+function showDepartTime(iso){
   const disp=document.getElementById('time-display-hhmmss');
-  if(disp){
-    disp.textContent=hms;
-    disp.style.color='var(--orange)';
-    disp.style.background='var(--orange-lt)';
-    disp.style.border='2px solid var(--orange-bd)';
-  }
-  // Remove rocket button after click — one shot
-  btn.remove();
-  document.getElementById('time-hint')?.remove();
+  if(!disp)return;
+  disp.textContent=iso?fmtT(iso):'— : — : —';
+  disp.style.color=iso?'var(--orange)':'var(--text-lt)';
+  disp.style.background=iso?'var(--orange-lt)':'var(--surface2)';
+  disp.style.border=`2px solid ${iso?'var(--orange-bd)':'var(--border)'}`;
+  document.getElementById('cf-h').value=iso?fmtT(iso):'';
+  document.getElementById('btn-take-time').style.display=iso?'none':'';
+  document.getElementById('time-hint').style.display=iso?'none':'';
+  document.getElementById('btn-clear-time').style.display=iso?'':'none';
 }
 
 async function saveView(id){
@@ -231,7 +242,9 @@ async function saveView(id){
   (window._di||[]).forEach(commitDraft);
   const course=await dbGet('courses',id);
   const hv=document.getElementById('cf-h').value;
-  if(hv){
+  if(hv&&course.departHeure&&fmtT(course.departHeure)===hv){
+    // déjà enregistrée à l'appui sur 🚀
+  } else if(hv){
     const p=hv.split(':');
     const d=new Date();d.setHours(+p[0],+p[1],+(p[2]||0),0);
     course.departHeure=d.toISOString();

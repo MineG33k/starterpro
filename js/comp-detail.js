@@ -21,9 +21,10 @@ async function renderCompDetail(id){
           <div style="font-size:11px;font-weight:800;text-transform:uppercase;letter-spacing:.7px;color:var(--green)">Point Zéro${zeros.length>1?' n°'+zeros.length:''}</div>
           <div style="font-size:13px;color:var(--green);margin-top:2px">${last.starter?'👤 '+esc(last.starter):'Starter non renseigné'}</div>
         </div>
-        <div class="zero-val">${esc(last.time)}</div>
+        <div class="zero-val" style="margin-left:auto">${esc(last.time)}</div>
+        <button class="zero-del" title="Supprimer ce point zéro" aria-label="Supprimer ce point zéro" onclick="deletePointZero('${id}',${zeros.length-1})">×</button>
       </div>
-      ${zeros.slice(0,-1).map((z,i)=>`<div class="zero-old"><span>n°${i+1} · ${z.starter?esc(z.starter):'starter non renseigné'}</span><strong>${esc(z.time)}</strong></div>`).reverse().join('')}
+      ${zeros.slice(0,-1).map((z,i)=>`<div class="zero-old"><span>n°${i+1} · ${z.starter?esc(z.starter):'starter non renseigné'}</span><strong style="margin-left:auto">${esc(z.time)}</strong><button class="zero-del" title="Supprimer ce point zéro" aria-label="Supprimer ce point zéro" onclick="deletePointZero('${id}',${i})">×</button></div>`).reverse().join('')}
       <button class="btn btn-ghost btn-sm" style="width:100%;margin-top:8px" onclick="setPointZero('${id}')">+ Nouveau point zéro</button>`
     : `<button class="zero-btn" onclick="setPointZero('${id}')">
         <div>
@@ -44,7 +45,7 @@ async function renderCompDetail(id){
         <div class="c-dot ${hasData?'ok':'wait'}"></div>
         <div class="c-info">
           <div class="c-name">${esc(courseLabel(c))}</div>
-          <div class="c-meta">${hasData?'✅ '+fmtT(c.departHeure):'⏳ En attente'}${c.nb!=null&&c.nb!==''?' · '+esc(String(c.nb))+' partant'+(Number(c.nb)>1?'s':''):''}${incCnt?' · ⚠ '+incCnt+' incident'+(incCnt>1?'s':''):''}</div>
+          <div class="c-meta">${hasData?'✅ '+fmtT(c.departHeure):'⏳ En attente'}${c.nb!=null&&c.nb!==''?' · '+esc(String(c.nb))+' partant'+(Number(c.nb)>1?'s':''):''}${incCnt?' · ⚠ '+incCnt+' incident'+(incCnt>1?'s':''):''}${hasData&&!c.locked?' · <strong style="color:var(--orange)">à enregistrer</strong>':''}</div>
         </div>
         ${hasData?`<div class="c-time">${fmtT(c.departHeure)}</div>`:''}
       </div>
@@ -94,6 +95,16 @@ async function setPointZero(compId){
   if(starter===null)return;
   const comp=await dbGet('competitions',compId);
   comp.zeros=[...getZeros(comp),{time,starter}];
+  delete comp.zero;
+  await dbPut('competitions',comp);
+  renderCompDetail(compId);
+}
+
+async function deletePointZero(compId,index){
+  const comp=await dbGet('competitions',compId);
+  const zeros=getZeros(comp), z=zeros[index];
+  if(!z||!confirm(`Supprimer le point zéro de ${zeroLabel(z)} ?`))return;
+  comp.zeros=zeros.filter((_,i)=>i!==index);
   delete comp.zero;
   await dbPut('competitions',comp);
   renderCompDetail(compId);

@@ -6,25 +6,48 @@ body{display:flex}
 /* la barre du bas reste dans la moitié application */
 #bottomnav{position:absolute}
 
-#pdfBtn,#pdfPane{display:none}
+#pdfBtn,#pdfPane,#splitter{display:none}
 @media (orientation:landscape){
   body.has-pdf-ctx #pdfBtn{display:inline-flex;flex-shrink:0;width:auto}
   body.has-pdf-ctx.pdf-open #pdfBtn{background:var(--orange);color:#fff}
   body.has-pdf-ctx.pdf-open #pdfPane{display:flex}
   body.pdf-left{flex-direction:row-reverse}
-  body.pdf-left.has-pdf-ctx.pdf-open #pdfPane{border-left:none;border-right:2px solid var(--border-dk)}
+  body.has-pdf-ctx.pdf-open #splitter{display:flex}
+  body.has-pdf-ctx.pdf-open #app{flex:0 1 calc(var(--split,50%) - 8px);min-width:min(340px,45vw);container-type:inline-size}
 }
-#pdfPane{flex:1;min-width:0;flex-direction:column;height:100vh;height:100dvh;background:var(--surface);border-left:2px solid var(--border-dk)}
+#pdfPane{flex:1 1 0;min-width:min(300px,40vw);flex-direction:column;height:100vh;height:100dvh;background:var(--surface)}
+
+/* BARRE CENTRALE */
+#splitter{flex:0 0 16px;align-items:center;justify-content:center;background:var(--surface2);border-left:1px solid var(--border-dk);border-right:1px solid var(--border-dk);cursor:col-resize;touch-action:none;user-select:none;-webkit-user-select:none;position:relative;z-index:300}
+#splitter::before{content:'';position:absolute;top:0;bottom:0;left:-7px;right:-7px}  /* zone tactile élargie */
+#splitter span{width:5px;height:56px;border-radius:3px;background:var(--border-dk)}
+#splitter:hover span,#splitter.drag{background-color:var(--orange-lt)}
+#splitter:hover span,#splitter.drag span{background:var(--orange)}
+
+/* Moitié application étroite : on garde l'icône, le titre reste lisible */
+@container (max-width:520px){
+  #topbar{padding-left:8px;padding-right:8px}
+  .logo span{display:none}
+  #backBtn{min-width:40px}
+  #content .btn{padding-left:10px;padding-right:10px}
+}
 
 .pdf-bar{display:flex;flex-wrap:wrap;align-items:center;gap:6px;padding:6px 8px;border-bottom:1px solid var(--border);flex-shrink:0}
 .pdf-bar select{flex:1;min-width:110px;min-height:40px;font-size:15px;border:1.5px solid var(--border);border-radius:9px;padding:0 8px;background:var(--surface);font-family:var(--font)}
-.pdf-bar button{min-width:40px;min-height:40px;padding:0 8px;border:1.5px solid var(--border);border-radius:9px;background:var(--surface);color:var(--text);font-size:17px;font-weight:700;cursor:pointer;font-family:var(--font)}
+.pdf-bar button{min-width:44px;min-height:44px;padding:0 10px;white-space:nowrap;border:1.5px solid var(--border);border-radius:9px;background:var(--surface);color:var(--text);font-size:17px;font-weight:700;cursor:pointer;font-family:var(--font)}
 .pdf-bar button.on{border-color:var(--orange);background:var(--orange-lt);box-shadow:inset 0 0 0 1.5px var(--orange)}
 .pdf-bar button:disabled{opacity:.35}
 .pdf-bar .sw{display:inline-block;width:18px;height:18px;border-radius:50%;border:1px solid var(--border-dk);vertical-align:middle}
 .pdf-bar .sw.hl{border-radius:4px}
 .pdf-sep{width:1px;height:28px;background:var(--border)}
 #pdfPageLbl{font-size:13px;font-weight:700;min-width:44px;text-align:center}
+#pdfPager{display:inline-flex;align-items:center;gap:6px}
+#pdfPager.single{display:none}
+#pdfTools button{font-size:15px}
+#pdfTools button.big{font-size:24px}
+#pdfDrawBar{display:none;background:var(--orange-lt)}
+#pdfPane.annot #pdfDrawBar{display:flex}
+#pdfPane.empty #pdfDrawBar,#pdfPane.cropping #pdfDrawBar{display:none}
 
 #pdfView{flex:1;min-height:0;position:relative;overflow:hidden;background:#8E8E93;touch-action:none;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none;cursor:grab}
 #pdfStage{position:absolute;left:0;top:0;overflow:hidden;background:#fff}

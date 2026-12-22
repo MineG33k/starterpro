@@ -40,6 +40,35 @@ function swapPdfSide(){
 
 function resetPdfPanel(){PdfPanel.shown=null;viewerClose()}
 
+/* ---- Barre centrale : glisser pour répartir la largeur ---- */
+(function initSplitter(){
+  const bar=document.getElementById('splitter');
+  const apply=f=>document.body.style.setProperty('--split',(f*100).toFixed(2)+'%');
+  const saved=parseFloat(localStorage.getItem('sp_pdfSplit'));
+  let ratio=saved>0&&saved<1?saved:0.5, dragging=false;
+  apply(ratio);
+  bar.addEventListener('pointerdown',e=>{
+    e.preventDefault(); dragging=true;
+    try{bar.setPointerCapture(e.pointerId)}catch(_){}
+    bar.classList.add('drag');
+  });
+  bar.addEventListener('pointermove',e=>{
+    if(!dragging)return;
+    const W=document.body.clientWidth;
+    const x=PdfPanel.left?W-e.clientX:e.clientX;   // largeur côté application
+    ratio=Math.min(0.72,Math.max(0.28,x/W));
+    apply(ratio);
+  });
+  const end=()=>{
+    if(!dragging)return;
+    dragging=false; bar.classList.remove('drag');
+    localStorage.setItem('sp_pdfSplit',ratio.toFixed(4));
+  };
+  bar.addEventListener('pointerup',end);
+  bar.addEventListener('pointercancel',end);
+  bar.addEventListener('dblclick',()=>{ratio=0.5;apply(ratio);localStorage.removeItem('sp_pdfSplit')});
+})();
+
 async function refreshPdfPanel(force){
   const {ctx,open}=PdfPanel;
   if(!ctx||!open)return;

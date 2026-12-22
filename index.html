@@ -26,7 +26,7 @@
     <button id="backBtn" onclick="goBack()">‹</button>
     <div class="logo" style="display:flex;align-items:center;gap:8px"><img src="icon.svg" style="width:32px;height:32px;border-radius:7px;flex-shrink:0" alt=""><span style="color:inherit">Starter</span><span style="color:var(--orange)">Pro</span></div>
     <div id="pageTitle"></div>
-    <button id="pdfBtn" class="btn btn-ghost btn-sm" onclick="togglePdfPane()">📄 PDF</button>
+    <button id="pdfBtn" class="btn btn-ghost btn-sm" onclick="togglePdfPane()">Vue avec PDF</button>
   </div>
   <div id="content"></div>
   <div id="bottomnav">
@@ -45,24 +45,30 @@
   </div>
 </div>
 
+<div id="splitter" role="separator" aria-orientation="vertical" aria-label="Déplacer la séparation" title="Glisser pour redimensionner (double appui : moitié/moitié)"><span></span></div>
+
 <aside id="pdfPane">
   <div class="pdf-bar">
     <select id="pdfSelect" aria-label="PDF affiché" onchange="showPdf(this.value)"></select>
-    <button title="Importer un PDF" onclick="document.getElementById('pdfInput').click()">➕</button>
+    <button title="Importer un PDF" onclick="document.getElementById('pdfInput').click()">➕ Importer</button>
     <button id="pdfDelete" title="Supprimer ce PDF" onclick="deleteCurrentPdf()">🗑</button>
     <button title="Changer de côté" onclick="swapPdfSide()">⇄</button>
     <button title="Fermer" onclick="togglePdfPane()">✕</button>
     <input type="file" id="pdfInput" accept="application/pdf,.pdf" style="display:none" onchange="importPdf(this)">
   </div>
   <div class="pdf-bar" id="pdfTools">
-    <button title="Page précédente" onclick="goToPage(PV.pageNo-1)">‹</button>
-    <span id="pdfPageLbl">–</span>
-    <button title="Page suivante" onclick="goToPage(PV.pageNo+1)">›</button>
-    <button title="Dézoomer" onclick="zoomButton(0.8)">−</button>
-    <button title="Zoomer" onclick="zoomButton(1.25)">+</button>
-    <button title="Ajuster à la largeur" onclick="zoomFit()">⤢</button>
-    <button title="Rogner la page" onclick="startCrop()">✂️</button>
-    <span class="pdf-sep"></span>
+    <span id="pdfPager">
+      <button title="Page précédente" onclick="goToPage(PV.pageNo-1)">‹</button>
+      <span id="pdfPageLbl">–</span>
+      <button title="Page suivante" onclick="goToPage(PV.pageNo+1)">›</button>
+    </span>
+    <button class="big" title="Dézoomer" aria-label="Dézoomer" onclick="zoomButton(0.8)">−</button>
+    <button class="big" title="Zoomer" aria-label="Zoomer" onclick="zoomButton(1.25)">+</button>
+    <button title="Ajuster à la largeur" onclick="zoomFit()">⤢ Ajuster</button>
+    <button title="Rogner la page" onclick="startCrop()">✂️ Rogner</button>
+    <button id="pdfAnnot" title="Afficher les outils de dessin" aria-pressed="false" onclick="toggleAnnot()">✏️ Annoter</button>
+  </div>
+  <div class="pdf-bar" id="pdfDrawBar">
     <button data-tool="pen" title="Stylo" onclick="setTool('pen')">✏️</button>
     <button data-tool="pen" data-color="#000000" title="Stylo noir" aria-label="Stylo noir" onclick="setTool('pen','#000000')"><span class="sw " style="background:#000000"></span></button>
     <button data-tool="pen" data-color="#C0241A" title="Stylo rouge" aria-label="Stylo rouge" onclick="setTool('pen','#C0241A')"><span class="sw " style="background:#C0241A"></span></button>

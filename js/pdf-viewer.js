@@ -8,7 +8,7 @@
 const PV={
   doc:null, docId:null, page:null, pageNo:1, notes:null,
   zoom:1, tx:0, ty:0, scale:1,
-  tool:'pen', penColor:'#C0241A', hlColor:'#FFF176', finger:false,
+  annot:false, tool:'pen', penColor:'#C0241A', hlColor:'#FFF176', finger:false,
   cropping:false, cropSel:null,
   history:[], stroke:null, erased:null, drawId:null, penDown:false,
   pointers:new Map(), pinch:null,
@@ -71,6 +71,7 @@ async function goToPage(n){
   PV.zoom=1; PV.tx=PV.ty=0;
   clearCanvases();
   $pv('pdfPageLbl').textContent=`${n} / ${PV.doc.numPages}`;
+  $pv('pdfPager').classList.toggle('single',PV.doc.numPages<2);
   layout(); scheduleRender(0);
 }
 
@@ -156,12 +157,17 @@ function setTool(tool,color){
   updateToolbar();
 }
 function toggleFinger(){PV.finger=!PV.finger;updateToolbar()}
+// Fermé : les annotations restent affichées, mais stylet et doigt ne font que déplacer
+function toggleAnnot(){PV.annot=!PV.annot;updateToolbar()}
 function updateToolbar(){
   document.querySelectorAll('#pdfPane [data-tool]').forEach(b=>{
     const color=b.dataset.color;
     b.classList.toggle('on',b.dataset.tool===PV.tool&&(!color||color===(PV.tool==='hl'?PV.hlColor:PV.penColor)));
   });
   $pv('pdfFinger').classList.toggle('on',PV.finger);
+  $pv('pdfPane').classList.toggle('annot',PV.annot);
+  $pv('pdfAnnot').classList.toggle('on',PV.annot);
+  $pv('pdfAnnot').setAttribute('aria-pressed',PV.annot);
 }
 
 function undoInk(){
@@ -265,14 +271,14 @@ function onDown(e){
     PV.drawId=e.pointerId; PV.cropStart=pagePoint(e); PV.cropSel=null; drawCropBox();
     return;
   }
-  if(e.pointerType==='pen'){
+  if(e.pointerType==='pen'&&PV.annot){
     // Le stylet est prioritaire : la paume posée sur l'écran est ignorée
     PV.pointers.clear(); PV.pinch=null;
     startDraw(e); PV.penDown=true;
     return;
   }
   if(PV.penDown)return;
-  if(PV.finger){
+  if(PV.finger&&PV.annot){
     if(PV.drawId===null&&!PV.pointers.size){
       startDraw(e); PV.firstTouch={id:e.pointerId,...viewPoint(e)};
       return;
