@@ -12,15 +12,19 @@ async function renderCompDetail(id){
   courses.sort((a,b)=>a.createdAt-b.createdAt);
   const done=courses.filter(c=>c.departHeure).length;
 
-  // Point zéro block
-  const zeroBlock = comp.zero
+  // Point zéro : historique, le dernier mis en avant
+  const zeros=getZeros(comp);
+  const last=zeros[zeros.length-1];
+  const zeroBlock = last
     ? `<div class="zero-btn done">
         <div>
-          <div style="font-size:11px;font-weight:800;text-transform:uppercase;letter-spacing:.7px;color:var(--green)">Point Zéro</div>
-          <div style="font-size:13px;color:var(--green);margin-top:2px">Enregistré</div>
+          <div style="font-size:11px;font-weight:800;text-transform:uppercase;letter-spacing:.7px;color:var(--green)">Point Zéro${zeros.length>1?' n°'+zeros.length:''}</div>
+          <div style="font-size:13px;color:var(--green);margin-top:2px">${last.starter?'👤 '+esc(last.starter):'Starter non renseigné'}</div>
         </div>
-        <div class="zero-val">${esc(comp.zero)}</div>
-      </div>`
+        <div class="zero-val">${esc(last.time)}</div>
+      </div>
+      ${zeros.slice(0,-1).map((z,i)=>`<div class="zero-old"><span>n°${i+1} · ${z.starter?esc(z.starter):'starter non renseigné'}</span><strong>${esc(z.time)}</strong></div>`).reverse().join('')}
+      <button class="btn btn-ghost btn-sm" style="width:100%;margin-top:8px" onclick="setPointZero('${id}')">+ Nouveau point zéro</button>`
     : `<button class="zero-btn" onclick="setPointZero('${id}')">
         <div>
           <div style="font-size:11px;font-weight:800;text-transform:uppercase;letter-spacing:.7px;color:var(--orange)">Point Zéro</div>
@@ -40,7 +44,7 @@ async function renderCompDetail(id){
         <div class="c-dot ${hasData?'ok':'wait'}"></div>
         <div class="c-info">
           <div class="c-name">${esc(courseLabel(c))}</div>
-          <div class="c-meta">${hasData?'✅ '+fmtT(c.departHeure):'⏳ En attente'}${c.nb?' · '+c.nb+' athlètes':''}${incCnt?' · ⚠ '+incCnt+' incident'+(incCnt>1?'s':''):''}</div>
+          <div class="c-meta">${hasData?'✅ '+fmtT(c.departHeure):'⏳ En attente'}${c.nb!=null&&c.nb!==''?' · '+esc(String(c.nb))+' partant'+(Number(c.nb)>1?'s':''):''}${incCnt?' · ⚠ '+incCnt+' incident'+(incCnt>1?'s':''):''}</div>
         </div>
         ${hasData?`<div class="c-time">${fmtT(c.departHeure)}</div>`:''}
       </div>
@@ -63,7 +67,7 @@ async function renderCompDetail(id){
 
     <div style="display:flex;gap:10px;margin-bottom:18px">
       <button class="btn btn-primary" style="flex:3" onclick="pushNav('new-course',{compId:'${id}'})">+ Ajouter une course</button>
-      <button class="btn btn-ghost btn-sm" style="width:auto;padding:0 18px;min-height:var(--tap)" onclick="exportCompPDF('${id}')">📄 PDF</button>
+      <button class="btn btn-ghost btn-sm" style="width:auto;padding:0 18px;min-height:var(--tap)" onclick="exportCompPDF('${id}')">⬇ Exporter</button>
     </div>
 
     ${courses.length===0
@@ -76,14 +80,21 @@ async function renderCompDetail(id){
       <button class="btn btn-secondary" style="flex:1" onclick="archiveComp('${id}')">📁 Archiver</button>
       <button class="btn btn-outline-red" style="flex:1" onclick="deleteComp('${id}')">🗑 Supprimer</button>
     </div>
-  </div>`);
+  </div>`, id);
 
   courses.forEach(c=>attachSwipe(c.id));
 }
 
 async function setPointZero(compId){
+  const time=nowHHMM(); // heure prise à l'appui, pas après le choix du starter
+  const starters=(await dbGet('competitions',compId)).starters||[];
+  const starter=await chooseDialog(`Point zéro à ${time}`,
+    starters.length?'Qui a effectué le point zéro ?':'Aucun starter dans l’équipe. Vous pouvez en ajouter avec « Modifier ».',
+    starters.length?starters.map(s=>({label:s,value:s})):[{label:'Enregistrer sans starter',value:''}]);
+  if(starter===null)return;
   const comp=await dbGet('competitions',compId);
-  comp.zero=nowHHMM();
+  comp.zeros=[...getZeros(comp),{time,starter}];
+  delete comp.zero;
   await dbPut('competitions',comp);
   renderCompDetail(compId);
 }
@@ -140,6 +151,7 @@ async function deleteComp(id){
   if(!confirm(`SUPPRIMER définitivement "${c.nom}" ?\n\nToutes les courses et données seront effacées. Action irréversible.`))return;
   const cs=await coursesOf(id);
   for(const x of cs) await dbDel('courses',x.id);
+  await deletePdfsOfComp(id);
   await dbDel('competitions',id);
   if(currentCompId===id) currentCompId=null;
   navTo('home');

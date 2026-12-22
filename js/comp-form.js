@@ -33,7 +33,7 @@ async function renderNewComp(){
           onkeydown="if(event.key==='Enter')addSt()">
         <button class="btn btn-ghost btn-sm" style="width:auto;white-space:nowrap" onclick="addSt()">+ Ajouter</button>
       </div>
-      ${profile?.nom?`<button class="btn btn-secondary btn-sm" style="margin-top:10px" onclick="addSelf()">+ Me ajouter (${esc(profile.nom)})</button>`:''}
+      ${profile?.nom?`<button class="btn btn-secondary btn-sm" style="margin-top:10px" onclick="addSelf()">+ M'ajouter (${esc(profile.nom)})</button>`:''}
     </div>
     <button class="btn btn-primary" onclick="saveComp()">Créer la compétition →</button>
   </div>`);
@@ -53,7 +53,7 @@ async function saveComp(){
   const comp={id:uid(),nom,
     date:document.getElementById('nc-date').value,
     lieu:document.getElementById('nc-lieu').value.trim(),
-    zero:'',
+    zeros:[],
     starters:[...(window._starters||[])],
     createdAt:Date.now(),archived:false};
   await dbPut('competitions',comp);
@@ -104,10 +104,10 @@ async function editComp(id){
           onkeydown="if(event.key==='Enter')addSt()">
         <button class="btn btn-ghost btn-sm" style="width:auto;white-space:nowrap" onclick="addSt()">+ Ajouter</button>
       </div>
-      ${profile?.nom?`<button class="btn btn-secondary btn-sm" style="margin-top:10px" onclick="addSelf()">+ Me ajouter (${esc(profile.nom)})</button>`:''}
+      ${profile?.nom?`<button class="btn btn-secondary btn-sm" style="margin-top:10px" onclick="addSelf()">+ M'ajouter (${esc(profile.nom)})</button>`:''}
     </div>
     <button class="btn btn-primary" onclick="saveEditComp('${id}')">Enregistrer les modifications</button>
-  </div>`);
+  </div>`, id);
   renderStTags();
 }
 

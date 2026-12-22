@@ -17,6 +17,7 @@
 <link rel="manifest" href="manifest.webmanifest">
 <title>StarterPro</title>
 <link rel="stylesheet" href="css/style.css">
+<link rel="stylesheet" href="css/pdf-viewer.css">
 <script src="vendor/jspdf.umd.min.js"></script>
 </head>
 <body>
@@ -25,6 +26,7 @@
     <button id="backBtn" onclick="goBack()">‹</button>
     <div class="logo" style="display:flex;align-items:center;gap:8px"><img src="icon.svg" style="width:32px;height:32px;border-radius:7px;flex-shrink:0" alt=""><span style="color:inherit">Starter</span><span style="color:var(--orange)">Pro</span></div>
     <div id="pageTitle"></div>
+    <button id="pdfBtn" class="btn btn-ghost btn-sm" onclick="togglePdfPane()">📄 PDF</button>
   </div>
   <div id="content"></div>
   <div id="bottomnav">
@@ -43,8 +45,55 @@
   </div>
 </div>
 
+<aside id="pdfPane">
+  <div class="pdf-bar">
+    <select id="pdfSelect" aria-label="PDF affiché" onchange="showPdf(this.value)"></select>
+    <button title="Importer un PDF" onclick="document.getElementById('pdfInput').click()">➕</button>
+    <button id="pdfDelete" title="Supprimer ce PDF" onclick="deleteCurrentPdf()">🗑</button>
+    <button title="Changer de côté" onclick="swapPdfSide()">⇄</button>
+    <button title="Fermer" onclick="togglePdfPane()">✕</button>
+    <input type="file" id="pdfInput" accept="application/pdf,.pdf" style="display:none" onchange="importPdf(this)">
+  </div>
+  <div class="pdf-bar" id="pdfTools">
+    <button title="Page précédente" onclick="goToPage(PV.pageNo-1)">‹</button>
+    <span id="pdfPageLbl">–</span>
+    <button title="Page suivante" onclick="goToPage(PV.pageNo+1)">›</button>
+    <button title="Dézoomer" onclick="zoomButton(0.8)">−</button>
+    <button title="Zoomer" onclick="zoomButton(1.25)">+</button>
+    <button title="Ajuster à la largeur" onclick="zoomFit()">⤢</button>
+    <button title="Rogner la page" onclick="startCrop()">✂️</button>
+    <span class="pdf-sep"></span>
+    <button data-tool="pen" title="Stylo" onclick="setTool('pen')">✏️</button>
+    <button data-tool="pen" data-color="#000000" title="Stylo noir" aria-label="Stylo noir" onclick="setTool('pen','#000000')"><span class="sw " style="background:#000000"></span></button>
+    <button data-tool="pen" data-color="#C0241A" title="Stylo rouge" aria-label="Stylo rouge" onclick="setTool('pen','#C0241A')"><span class="sw " style="background:#C0241A"></span></button>
+    <button data-tool="pen" data-color="#1459C7" title="Stylo bleu" aria-label="Stylo bleu" onclick="setTool('pen','#1459C7')"><span class="sw " style="background:#1459C7"></span></button>
+    <button data-tool="hl" title="Surligneur" onclick="setTool('hl')">🖍️</button>
+    <button data-tool="hl" data-color="#FFF176" title="Surligneur jaune" aria-label="Surligneur jaune" onclick="setTool('hl','#FFF176')"><span class="sw hl" style="background:#FFF176"></span></button>
+    <button data-tool="hl" data-color="#A5E8A0" title="Surligneur vert" aria-label="Surligneur vert" onclick="setTool('hl','#A5E8A0')"><span class="sw hl" style="background:#A5E8A0"></span></button>
+    <button data-tool="hl" data-color="#FFB3D1" title="Surligneur rose" aria-label="Surligneur rose" onclick="setTool('hl','#FFB3D1')"><span class="sw hl" style="background:#FFB3D1"></span></button>
+    <button data-tool="eraser" title="Gomme (efface un trait entier)" onclick="setTool('eraser')">🧽</button>
+    <button title="Annuler" onclick="undoInk()">↶</button>
+    <button id="pdfFinger" title="Dessiner au doigt (sans stylet)" onclick="toggleFinger()">☝️</button>
+  </div>
+  <div class="pdf-bar" id="pdfCropBar">
+    <span>Tracez la zone à conserver</span>
+    <button onclick="applyCrop()">✓ Valider</button>
+    <button onclick="resetCrop()">Page entière</button>
+    <button onclick="closeCrop()">Annuler</button>
+  </div>
+  <div id="pdfView">
+    <div id="pdfStage"><canvas id="pdfCanvas"></canvas><canvas id="pdfInk"></canvas><div id="pdfCropBox"></div></div>
+    <div id="pdfEmpty">
+      <div style="font-size:44px">📄</div>
+      <div>Aucun PDF pour cette compétition.<br>Importez par exemple les horaires.</div>
+      <button class="btn btn-primary" style="width:auto" onclick="document.getElementById('pdfInput').click()">➕ Importer un PDF</button>
+    </div>
+  </div>
+</aside>
+
 <script src="js/db.js"></script>
 <script src="js/utils.js"></script>
+<script src="js/ui.js"></script>
 <script src="js/router.js"></script>
 <script src="js/home.js"></script>
 <script src="js/comp-detail.js"></script>
@@ -53,8 +102,10 @@
 <script src="js/course-view.js"></script>
 <script src="js/recap.js"></script>
 <script src="js/settings.js"></script>
-<script src="js/pdf.js"></script>
+<script src="js/export-pdf.js"></script>
 <script src="js/backup.js"></script>
+<script src="js/pdf-viewer.js"></script>
+<script src="js/pdf-panel.js"></script>
 <script src="js/main.js"></script>
 </body>
 </html>

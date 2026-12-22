@@ -15,6 +15,7 @@ async function renderCourseView(id){
   const hasDNS=window._dd.some(x=>x.type==='DNS');
   const hasDNF=window._dd.some(x=>x.type==='DNF');
 
+  currentCompId=course.compId;
   setC(`<div class="anim">
     ${course.locked?`<div class="lock-overlay" id="lock-overlay"><div class="lock-icon">🔒</div><div class="lock-msg">Fiche verrouillée<br>Départ enregistré</div><button class="btn btn-primary" style="width:auto;padding:0 28px" onclick="unlockCourse('${id}')">🔓 Déverrouiller</button></div>`:''}
     <div style="display:flex;align-items:flex-start;justify-content:space-between;margin-bottom:18px">
@@ -36,25 +37,12 @@ async function renderCourseView(id){
       </div>
     </div>
 
-    <!-- DÉPART -->
-    <div class="card">
-      <div class="card-title">⏱ Heure de départ</div>
-      <div style="display:flex;gap:12px;align-items:center">
-        <div id="time-display-hhmmss" style="flex:1;font-family:var(--mono);font-size:28px;font-weight:900;color:${course.departHeure?'var(--orange)':'var(--text-lt)'};letter-spacing:2px;padding:14px;background:${course.departHeure?'var(--orange-lt)':'var(--surface2)'};border-radius:var(--radius);border:2px solid ${course.departHeure?'var(--orange-bd)':'var(--border)'};text-align:center;min-height:60px;display:flex;align-items:center;justify-content:center">
-          ${course.departHeure?fmtT(course.departHeure):'— : — : —'}
-        </div>
-        <input type="hidden" id="cf-h" value="${course.departHeure?new Date(course.departHeure).toLocaleTimeString('fr-FR',{hour:'2-digit',minute:'2-digit',second:'2-digit'}):''}">
-        ${!course.locked?`<button class="btn btn-primary" style="width:auto;padding:0 20px;font-size:32px;flex-shrink:0" id="btn-take-time" onclick="takeTime()">🚀</button>`:''}
-      </div>
-      ${!course.departHeure&&!course.locked?`<div style="font-size:13px;color:var(--text-lt);margin-top:8px;text-align:center">Appuyez sur 🚀 pour enregistrer l'heure actuelle</div>`:''}
-    </div>
-
     <!-- ATHLÈTES -->
     <div class="card">
       <div class="card-title">👥 Athlètes</div>
       <div class="form-group">
-        <label class="form-label">Nombre d'engagés (Nb)</label>
-        <input class="form-input" id="cf-nb" type="number" inputmode="numeric" pattern="[0-9]*" min="0" value="${course.nb||''}" placeholder="0"
+        <label class="form-label">Nombre de partants *</label>
+        <input class="form-input" id="cf-nb" type="number" inputmode="numeric" pattern="[0-9]*" min="0" value="${esc(String(course.nb??''))}" placeholder="0" oninput="this.classList.remove('invalid')"
           style="font-size:24px;font-weight:900;text-align:center">
       </div>
     </div>
@@ -83,8 +71,21 @@ async function renderCourseView(id){
       <textarea class="form-input" id="cf-rem" placeholder="Observations libres…">${esc(course.remarques||'')}</textarea>
     </div>
 
+    <!-- DÉPART -->
+    <div class="card">
+      <div class="card-title">⏱ Heure de départ</div>
+      <div style="display:flex;gap:12px;align-items:center">
+        <div id="time-display-hhmmss" style="flex:1;font-family:var(--mono);font-size:28px;font-weight:900;color:${course.departHeure?'var(--orange)':'var(--text-lt)'};letter-spacing:2px;padding:14px;background:${course.departHeure?'var(--orange-lt)':'var(--surface2)'};border-radius:var(--radius);border:2px solid ${course.departHeure?'var(--orange-bd)':'var(--border)'};text-align:center;min-height:60px;display:flex;align-items:center;justify-content:center">
+          ${course.departHeure?fmtT(course.departHeure):'— : — : —'}
+        </div>
+        <input type="hidden" id="cf-h" value="${course.departHeure?new Date(course.departHeure).toLocaleTimeString('fr-FR',{hour:'2-digit',minute:'2-digit',second:'2-digit'}):''}">
+        ${!course.locked?`<button class="btn btn-primary" style="width:auto;padding:0 20px;font-size:32px;flex-shrink:0" id="btn-take-time" onclick="takeTime()">🚀</button>`:''}
+      </div>
+      ${!course.departHeure&&!course.locked?`<div id="time-hint" style="font-size:13px;color:var(--text-lt);margin-top:8px;text-align:center">Appuyez sur 🚀 pour enregistrer l'heure actuelle</div>`:''}
+    </div>
+
     ${course.locked?`<div style='background:var(--green-lt);border:1.5px solid var(--green);border-radius:var(--radius);padding:16px;text-align:center;font-weight:800;color:var(--green);font-size:16px'>✅ Fiche verrouillée</div>`: `<button class='btn btn-success' id='save-btn' onclick='saveView("${id}")'>✓ Enregistrer</button>`}
-  </div>`);
+  </div>`, course.compId);
 }
 
 /* ---- DNS/DNF — max 1 DNS + 1 DNF ---- */
@@ -103,6 +104,7 @@ function renderDD(){
       </div>
       <label class="form-label">Couloir(s) concerné(s)</label>
       <div class="couloirs-grid">${cb}</div>
+      ${renderDossards('dd',i,inc)}
     </div>`;
   }).join('');
 }
@@ -113,7 +115,7 @@ function addDD(){
   if(hasDNS&&hasDNF){alert('Il ne peut y avoir qu\'un seul DNS et un seul DNF par course.');return}
   // Pre-select the missing type
   const preType=!hasDNS?'DNS':(!hasDNF?'DNF':null);
-  window._dd.push({type:preType,couloirs:[]});
+  window._dd.push({type:preType,couloirs:[],dossards:[]});
   refDD();
 }
 function remDD(i){window._dd.splice(i,1);refDD()}
@@ -134,6 +136,33 @@ function refDD(){
     btn.style.display=(hasDNS&&hasDNF)?'none':'';
   }
 }
+
+/* ---- DOSSARDS (DNS/DNF et incidents) ---- */
+const incList=kind=>kind==='dd'?window._dd:window._di;
+const refInc=kind=>kind==='dd'?refDD():refDI();
+function renderDossards(kind,i,inc){
+  const tags=(inc.dossards||[]).map((d,k)=>`<div class="stag">🎽 ${esc(d)}<span class="rm" onclick="remDossard('${kind}',${i},${k})">×</span></div>`).join('');
+  return `<label class="form-label" style="margin-top:14px">Dossard(s)</label>
+    ${tags?`<div style="display:flex;flex-wrap:wrap;margin-bottom:6px">${tags}</div>`:''}
+    <div class="dossard-row">
+      <input class="form-input" type="text" inputmode="numeric" id="${kind}-dos-${i}" placeholder="N° de dossard" autocomplete="off"
+        value="${esc(inc.draft||'')}" oninput="incList('${kind}')[${i}].draft=this.value"
+        onkeydown="if(event.key==='Enter'){event.preventDefault();addDossard('${kind}',${i})}">
+      <button class="btn btn-ghost btn-sm" style="width:auto;white-space:nowrap" onclick="addDossard('${kind}',${i})">+ Ajouter</button>
+    </div>`;
+}
+// Ajoute à la liste ce qui est saisi mais pas encore validé (plusieurs numéros possibles : « 12 15 »)
+function commitDraft(inc){
+  const nums=String(inc.draft||'').split(/[\s,;]+/).filter(Boolean);
+  if(nums.length) inc.dossards=[...new Set([...(inc.dossards||[]),...nums])];
+  delete inc.draft;
+}
+function addDossard(kind,i){
+  commitDraft(incList(kind)[i]);
+  refInc(kind);
+  document.getElementById(`${kind}-dos-${i}`)?.focus();
+}
+function remDossard(kind,i,k){incList(kind)[i].dossards.splice(k,1);refInc(kind)}
 
 /* ---- INCIDENTS DÉPART ---- */
 const CARTONS=[
@@ -157,10 +186,11 @@ function renderDI(){
       <div class="cartons-grid">${cBtns}</div>
       <label class="form-label">Couloir(s) concerné(s)</label>
       <div class="couloirs-grid">${kBtns}</div>
+      ${renderDossards('di',i,inc)}
     </div>`;
   }).join('');
 }
-function addDI(){window._di.push({carton:null,couloirs:[]});refDI()}
+function addDI(){window._di.push({carton:null,couloirs:[],dossards:[]});refDI()}
 function remDI(i){window._di.splice(i,1);refDI()}
 function setC2(i,c){window._di[i].carton=c;refDI()}
 function togDIC(i,n){const c=window._di[i];const j=c.couloirs.indexOf(n);if(j>=0)c.couloirs.splice(j,1);else c.couloirs.push(n);refDI()}
@@ -184,12 +214,21 @@ function takeTime(){
   }
   // Remove rocket button after click — one shot
   btn.remove();
-  // Remove hint text if present
-  const hint=btn.parentElement&&btn.parentElement.nextElementSibling;
+  document.getElementById('time-hint')?.remove();
 }
-function updateTimeDisplay(){}
 
 async function saveView(id){
+  const nbEl=document.getElementById('cf-nb');
+  const nb=nbEl.value.trim();
+  if(!/^\d+$/.test(nb)){
+    nbEl.classList.add('invalid');
+    nbEl.scrollIntoView({block:'center'});
+    alert('Renseignez le nombre de partants avant d’enregistrer (0 accepté).');
+    nbEl.focus();
+    return;
+  }
+  (window._dd||[]).forEach(commitDraft);
+  (window._di||[]).forEach(commitDraft);
   const course=await dbGet('courses',id);
   const hv=document.getElementById('cf-h').value;
   if(hv){
@@ -199,7 +238,7 @@ async function saveView(id){
   } else {
     course.departHeure=null;
   }
-  course.nb=document.getElementById('cf-nb').value||null;
+  course.nb=nb;
   course.dnsDnfIncidents=window._dd||[];
   course.departIncidents=window._di||[];
   course.remarques=document.getElementById('cf-rem').value;

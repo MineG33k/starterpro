@@ -29,9 +29,9 @@ html,body{height:100%;font-family:var(--font);background:var(--bg);color:var(--t
 
 /* TOP BAR */
 #topbar{background:var(--surface);border-bottom:2.5px solid var(--orange);padding:12px 16px 10px;display:flex;align-items:center;gap:8px;flex-shrink:0;box-shadow:var(--shadow);z-index:100;position:relative}
-.logo{font-size:20px;font-weight:900;letter-spacing:-.5px}
+.logo{font-size:20px;font-weight:900;letter-spacing:-.5px;flex-shrink:0}
 .logo span{color:var(--orange)}
-#pageTitle{position:absolute;left:50%;transform:translateX(-50%);font-size:15px;font-weight:700;color:var(--text-mid);text-align:center;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:55%;pointer-events:none}
+#pageTitle{flex:1;min-width:0;font-size:15px;font-weight:700;color:var(--text-mid);text-align:center;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 #backBtn{background:none;border:none;color:var(--orange);font-size:34px;cursor:pointer;padding:0 6px;line-height:1;min-width:var(--tap);text-align:center;visibility:hidden}
 
 /* CONTENT */
@@ -166,3 +166,19 @@ textarea.form-input{resize:none;min-height:88px;font-size:15px;line-height:1.5}
 .anim{animation:fi .2s ease both}
 ::-webkit-scrollbar{width:4px}
 ::-webkit-scrollbar-thumb{background:var(--border);border-radius:2px}
+
+/* DOSSARDS */
+.dossard-row{display:flex;gap:10px;align-items:center}
+.dossard-row .form-input{flex:1;min-width:0}
+.form-input.invalid{border-color:var(--red);background:var(--red-lt)}
+
+/* HISTORIQUE POINTS ZÉRO */
+.zero-old{display:flex;justify-content:space-between;gap:10px;padding:8px 18px;font-size:13px;color:var(--text-lt);border-bottom:1px solid var(--border)}
+.zero-old strong{font-family:var(--mono);color:var(--text-mid)}
+
+/* DIALOGUE DE CHOIX */
+.dlg-back{position:fixed;inset:0;background:rgba(0,0,0,.45);z-index:500;display:flex;align-items:center;justify-content:center;padding:20px}
+.dlg{background:var(--surface);border-radius:var(--radius-lg);padding:20px;width:100%;max-width:420px;max-height:90dvh;overflow-y:auto}
+.dlg-title{font-size:20px;font-weight:900;margin-bottom:4px}
+.dlg-sub{font-size:14px;color:var(--text-lt);margin-bottom:16px;line-height:1.5}
+.dlg .btn{width:100%;margin-bottom:8px}

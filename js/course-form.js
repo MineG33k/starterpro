@@ -51,7 +51,7 @@ async function renderNewCourse(compId){
     <div class="card">
       <div class="card-title">Nombre de séries</div>
       <div style="font-size:14px;color:var(--text-lt);margin-bottom:14px;line-height:1.5">
-        Si cette course se répète dans la journée, indiquez le nombre total de séries. Le nombre d'athlètes pourra varier sur chaque série.
+        Si cette course se répète dans la journée, indiquez le nombre total de séries. Le nombre de partants pourra varier sur chaque série.
       </div>
       <div class="number-input">
         <button onclick="chRep(-1)">−</button>
@@ -66,7 +66,7 @@ async function renderNewCourse(compId){
     </div>
 
     <button class="btn btn-primary" id="btn-create-course" onclick="saveCourse('${compId}')">Créer la course →</button>
-  </div>`);
+  </div>`, compId);
 }
 
 function setPill(field,value,btn){

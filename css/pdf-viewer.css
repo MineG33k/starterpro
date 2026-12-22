@@ -1,0 +1,42 @@
+/* ================================================================
+   ÉCRAN PARTAGÉ (paysage) + VISIONNEUSE PDF
+================================================================ */
+body{display:flex}
+#app{flex:1;min-width:0;position:relative}
+/* la barre du bas reste dans la moitié application */
+#bottomnav{position:absolute}
+
+#pdfBtn,#pdfPane{display:none}
+@media (orientation:landscape){
+  body.has-pdf-ctx #pdfBtn{display:inline-flex;flex-shrink:0;width:auto}
+  body.has-pdf-ctx.pdf-open #pdfBtn{background:var(--orange);color:#fff}
+  body.has-pdf-ctx.pdf-open #pdfPane{display:flex}
+  body.pdf-left{flex-direction:row-reverse}
+  body.pdf-left.has-pdf-ctx.pdf-open #pdfPane{border-left:none;border-right:2px solid var(--border-dk)}
+}
+#pdfPane{flex:1;min-width:0;flex-direction:column;height:100vh;height:100dvh;background:var(--surface);border-left:2px solid var(--border-dk)}
+
+.pdf-bar{display:flex;flex-wrap:wrap;align-items:center;gap:6px;padding:6px 8px;border-bottom:1px solid var(--border);flex-shrink:0}
+.pdf-bar select{flex:1;min-width:110px;min-height:40px;font-size:15px;border:1.5px solid var(--border);border-radius:9px;padding:0 8px;background:var(--surface);font-family:var(--font)}
+.pdf-bar button{min-width:40px;min-height:40px;padding:0 8px;border:1.5px solid var(--border);border-radius:9px;background:var(--surface);color:var(--text);font-size:17px;font-weight:700;cursor:pointer;font-family:var(--font)}
+.pdf-bar button.on{border-color:var(--orange);background:var(--orange-lt);box-shadow:inset 0 0 0 1.5px var(--orange)}
+.pdf-bar button:disabled{opacity:.35}
+.pdf-bar .sw{display:inline-block;width:18px;height:18px;border-radius:50%;border:1px solid var(--border-dk);vertical-align:middle}
+.pdf-bar .sw.hl{border-radius:4px}
+.pdf-sep{width:1px;height:28px;background:var(--border)}
+#pdfPageLbl{font-size:13px;font-weight:700;min-width:44px;text-align:center}
+
+#pdfView{flex:1;min-height:0;position:relative;overflow:hidden;background:#8E8E93;touch-action:none;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none;cursor:grab}
+#pdfStage{position:absolute;left:0;top:0;overflow:hidden;background:#fff}
+#pdfCanvas,#pdfInk{position:absolute;left:0;top:0;width:100%;height:100%}
+#pdfInk{mix-blend-mode:multiply}
+#pdfCropBox{position:absolute;display:none;border:2px dashed var(--orange);box-shadow:0 0 0 9999px rgba(0,0,0,.45);pointer-events:none}
+#pdfEmpty{display:none;position:absolute;inset:0;background:var(--bg);flex-direction:column;align-items:center;justify-content:center;gap:14px;padding:20px;text-align:center;color:var(--text-lt);cursor:default}
+#pdfPane.empty #pdfEmpty{display:flex}
+#pdfPane.empty #pdfTools{display:none}
+
+#pdfCropBar{display:none}
+#pdfPane.cropping #pdfCropBar{display:flex}
+#pdfPane.cropping #pdfTools{display:none}
+#pdfPane.cropping #pdfView{cursor:crosshair}
+#pdfCropBar span{flex:1;font-size:13px;color:var(--text-mid);min-width:150px}

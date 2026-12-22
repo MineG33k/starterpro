@@ -5,9 +5,9 @@ function buildRecapRows(courses){
   return courses.map((c,i)=>{
     const dnsInc=(c.dnsDnfIncidents||[]).find(x=>x.type==='DNS');
     const dnfInc=(c.dnsDnfIncidents||[]).find(x=>x.type==='DNF');
-    const dnsStr=dnsInc ? (dnsInc.couloirs&&dnsInc.couloirs.length ? dnsInc.couloirs.sort((a,b)=>a-b).join(',') : '—') : '—';
-    const dnfStr=dnfInc ? (dnfInc.couloirs&&dnfInc.couloirs.length ? dnfInc.couloirs.sort((a,b)=>a-b).join(',') : '—') : '—';
-    const incStr=(c.departIncidents||[]).map(inc=>`${inc.carton||'?'} ${(inc.couloirs||[]).sort((a,b)=>a-b).join(',')}`).join(' | ')||'RAS';
+    const dnsStr=(dnsInc&&incTargets(dnsInc))||'—';
+    const dnfStr=(dnfInc&&incTargets(dnfInc))||'—';
+    const incStr=(c.departIncidents||[]).map(inc=>`${inc.carton||'?'} ${incTargets(inc,' · ')}`.trim()).join('\n')||'RAS';
 
     return {
       num:    String(i+1),
@@ -17,7 +17,7 @@ function buildRecapRows(courses){
       starter:c.starterPrincipal||'—',
       dns:    dnsStr,
       dnf:    dnfStr,
-      nb:     c.nb||'—',
+      nb:     String(c.nb??'')||'—',
       inc:    incStr,
       rem:    c.remarques||'—',
       _hasDep:!!c.departHeure,
@@ -62,10 +62,10 @@ async function renderRecap(){
     <td>${esc(r.type)}</td>
     <td style="font-family:var(--mono);font-weight:800;white-space:nowrap;color:${r._hasDep?'var(--green)':'var(--text-lt)'}">${esc(r.depart)}</td>
     <td>${esc(r.starter)}</td>
-    <td style="color:${r._hasDNS?'var(--yellow)':'var(--text-lt)'}">${esc(r.dns)}</td>
-    <td style="color:${r._hasDNF?'var(--red)':'var(--text-lt)'}">${esc(r.dnf)}</td>
+    <td style="white-space:pre-line;color:${r._hasDNS?'var(--yellow)':'var(--text-lt)'}">${esc(r.dns)}</td>
+    <td style="white-space:pre-line;color:${r._hasDNF?'var(--red)':'var(--text-lt)'}">${esc(r.dnf)}</td>
     <td style="text-align:center">${esc(r.nb)}</td>
-    <td style="color:${r._hasInc?'var(--red)':'var(--text-lt)'};font-size:12px">${esc(r.inc)}</td>
+    <td style="white-space:pre-line;color:${r._hasInc?'var(--red)':'var(--text-lt)'};font-size:12px">${esc(r.inc)}</td>
     <td style="font-size:12px;color:var(--text-lt)">${esc(r.rem)}</td>
   </tr>`).join('');
 
@@ -76,7 +76,7 @@ async function renderRecap(){
         <label class="form-label">Compétition</label>
         <select class="form-input" onchange="currentCompId=this.value;renderRecap()">${selectOpts}</select>
       </div>
-      ${comp?`<div style="font-size:13px;color:var(--text-lt)">${fmtDate(comp.date)}${comp.lieu?' · '+esc(comp.lieu):''}${comp.zero?' · Point zéro : '+esc(comp.zero):''} · ${courses.length} course(s)</div>`:''}
+      ${comp?`<div style="font-size:13px;color:var(--text-lt)">${fmtDate(comp.date)}${comp.lieu?' · '+esc(comp.lieu):''}${getZeros(comp).length?' · Point zéro : '+esc(getZeros(comp).map(zeroLabel).join(', ')):''} · ${courses.length} course(s)</div>`:''}
     </div>
 
     <button class="btn btn-primary" style="margin-bottom:18px" onclick="exportCompPDF('${currentCompId}')">📄 Exporter PDF</button>
@@ -87,11 +87,11 @@ async function renderRecap(){
           <table class="recap-table">
             <thead><tr>
               <th>#</th><th>Course</th><th>Type</th><th>Départ</th><th>Starter</th>
-              <th>DNS</th><th>DNF</th><th>Nb</th><th>Incidents</th><th>Remarques</th>
+              <th>DNS</th><th>DNF</th><th>Partants</th><th>Incidents</th><th>Remarques</th>
             </tr></thead>
             <tbody>${tableRows}</tbody>
           </table>
         </div>`}
-  </div>`);
+  </div>`, currentCompId);
 }
 
