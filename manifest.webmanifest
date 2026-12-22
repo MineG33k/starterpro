@@ -1,0 +1,19 @@
+{
+  "name": "StarterPro",
+  "short_name": "StarterPro",
+  "description": "Coordinateur de départs en athlétisme",
+  "start_url": "./index.html",
+  "scope": "./",
+  "display": "standalone",
+  "background_color": "#F2F2F7",
+  "theme_color": "#FFFFFF",
+  "lang": "fr",
+  "icons": [
+    {
+      "src": "icon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any"
+    }
+  ]
+}
